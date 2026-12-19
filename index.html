@@ -100,6 +100,25 @@
   .land-person input{width:100%;margin:5px 0;padding:11px;border:2px solid #241038;border-radius:12px;font-size:15px;font-weight:700}
   .land-photo{display:block;text-align:center;background:#ff6fae;color:#fff;font-weight:900;border-radius:12px;padding:12px;cursor:pointer;margin-bottom:8px}
   .land-note{color:#fff;opacity:.85;font-weight:700}
+  .land-ab{position:absolute;top:10px;left:14px;font-size:18px;font-weight:950;color:#241038}
+  .land-card{position:relative}
+  .land-x{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-6deg);background:#ffd84d;border:3px solid #241038;border-radius:12px;width:46px;height:46px;display:grid;place-items:center;font-size:26px;font-weight:950;color:#ff5c8a;z-index:2;box-shadow:3px 4px 0 #241038}
+  .land-scale{width:92px;height:92px;border-radius:50%;background:#fff;border:4px solid #241038;margin:-64px auto 16px;display:grid;place-items:center;position:relative;z-index:2;box-shadow:4px 6px 0 #241038}
+  .land-scale span{background:#ffd84d;border:3px solid #241038;border-radius:16px;width:58px;height:58px;display:grid;place-items:center;font-size:30px}
+  .land-scene-card{width:min(300px,80%);margin:6px auto 20px;background:linear-gradient(180deg,#2a2350,#4a3a72);border:4px solid #241038;border-radius:26px;padding:26px 10px 20px;transform:rotate(-3deg);box-shadow:7px 9px 0 #241038;font-size:64px;line-height:1.25}
+  .land-soon{display:none;color:#ffd1e3;font-weight:850;font-size:17px;margin:14px auto 0}
+  .creator{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:14px}
+  .creator h3{margin:0;font-size:17px}
+  .creator .row{display:flex;gap:8px;flex-wrap:wrap}
+  .creator button{border:1.5px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:10px 16px;font-weight:800;cursor:pointer;font-size:15px}
+  .creator button.active{background:#ff6fae;border-color:#ff6fae}
+  .creator button.pink{background:#ff6fae;border-color:#ff6fae}
+  .creator input[type=text],.creator textarea,.creator select{width:100%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.09);color:#fff;border-radius:12px;padding:11px 12px;font-size:15px;font-weight:650;outline:none}
+  .creator select option{color:#241038}
+  .creator label{font-size:14px;font-weight:750;display:flex;flex-direction:column;gap:6px}
+  .creator input[type=range]{width:100%;accent-color:#ff6fae;height:28px}
+  .creator .status{font-size:13.5px;color:#ffd1e3;font-weight:700;min-height:18px}
+  .creator .filebtn{display:inline-block;background:#ffd84d;color:#241038;border-radius:999px;padding:10px 16px;font-weight:900;cursor:pointer;text-align:center}
 </style>
 <script type="application/json" id="character-config">
 {
@@ -114,6 +133,23 @@
 </script>
 </head>
 <body>
+<div id="landing">
+  <section class="land-top">
+    <div class="land-cards">
+      <div class="land-card"><div class="land-ab">A</div><div class="land-circle" style="background:#ff8fb5">Б</div><div class="land-name">Би</div></div>
+      <div class="land-x">✕</div>
+      <div class="land-card b"><div class="land-ab">B</div><div class="land-circle" style="background:#cdb4f6">Т</div><div class="land-name">Тэр</div></div>
+    </div>
+    <button class="land-btn white" id="landCreate">Дүрүүдээ бүтээх &rsaquo;</button>
+  </section>
+  <section class="land-bottom">
+    <div class="land-scale"><span>⚖️</span></div>
+    <div class="land-scene-card">🎄<br>👩‍❤️‍👨</div>
+    <button class="land-btn pink" id="landVideo">Видео хийх &rsaquo;</button>
+    <p class="land-soon" id="landSoon">Видео хийх хэсэг удахгүй нээгдэнэ 🎬</p>
+  </section>
+</div>
+<audio id="bgMusic" loop></audio>
 <main class="app">
     <div class="spacer"></div>
   </div>
@@ -53361,19 +53397,21 @@ const CATALOG = {
     ['presetF','Эмэгтэй загвар'],['presetM','Эрэгтэй загвар'],['outfitF','Эмэгтэй хувцас'],['outfitM','Эрэгтэй хувцас'],['outfitColor','Хувцасны өнгө'],
     ['hairF','Эмэгтэй үс'],['hairM','Эрэгтэй үс'],['hairColor','Үсний өнгө'],['eyes','Нүд'],['eyeColor','Нүдний өнгө'],
     ['browStyle','Хөмсөг'],['mouth','Ам'],['skin','Арьс'],['headShape','Толгой'],['bodyShape','Бие'],
-    ['hat','Малгай'],['glasses','Шил'],['badge','Тэмдэг'],['handItem','Гарт барих'],['backItem','Ардаа өмсөх'],['scene','Арын дэвсгэр'],['pose','Байрлал']
+    ['hat','Малгай'],['glasses','Шил'],['badge','Тэмдэг'],['handItem','Гарт барих'],['backItem','Ардаа өмсөх'],['face','Нүүрний нэмэлт'],['scene','Арын дэвсгэр'],['pose','Байрлал'],['sceneCreator','🎄 Сцен бүтээх']
   ],
   pose: [
     {id:'bench',label:'Сандал дээр суух'},{id:'proposal',label:'Өвдөг сөгдөж бөгж барих'},
     {id:'hug',label:'Тэврэх'},{id:'holding',label:'Хөтлөлцөөд зогсох'},
     {id:'dance',label:'Бүжиглэх'},{id:'wave',label:'Гар даллах'},
-    {id:'titanic',label:'Титаник'}
+    {id:'titanic',label:'Титаник'},{id:'gift',label:'Бэлэг өгөх'},
+    {id:'family',label:'Гэр бүлийн зураг'},{id:'armsup',label:'Гараа өргөх'}
   ],
   scene: [
     {id:'wedding',label:'Хуримын нар жаргах'},{id:'beach',label:'Далайн эрэг'},
     {id:'night',label:'Одтой шөнө'},{id:'sakura',label:'Сакура цэцэг'},
     {id:'garden',label:'Цэцэрлэг'},{id:'snow',label:'Өвлийн цас'},
-    {id:'city',label:'Хотын үдэш'},{id:'purple',label:'Ягаан тайз'}
+    {id:'city',label:'Хотын үдэш'},{id:'purple',label:'Ягаан тайз'},
+    {id:'tree',label:'🎄 Гацууртай сцен'}
   ],
   preset: [
     {id:'winter',gender:'female',label:'Өвөл',accent:'#ff9fbe',apply:{gender:'female',outfit:'winter',outfitColor:'#f28bb4',hair:'longStraight',hat:'beanie',badge:'heart'}},
@@ -53521,6 +53559,11 @@ const CATALOG = {
     {id:'halo',label:'Эргэлдэх цагираг'},{id:'tail',label:'Сүүл'},
     {id:'backpack',label:'Үүргэвч'},{id:'dragonWings',label:'Луу далавч'}
   ],
+  face: [
+    {id:'none',label:'Байхгүй'},{id:'freckles',label:'Сэвх'},
+    {id:'mole',label:'Мэнгэ'},{id:'scar',label:'Сорви'},
+    {id:'frecklesMole',label:'Сэвх + мэнгэ'}
+  ],
   outfitColor: ['#211a24','#5b3a29','#8a5a33','#b5651d','#f2c14e','#cfc8bd','#ff8fb5','#b79ced','#f4f6fb','#2f6fed','#e63b2e','#2fae72'],
   hairColor: ['#171114','#3b2418','#6b4423','#9a5a2e','#f2c14e','#cfc8bd','#ff8fb5','#b79ced','#f4f6fb','#2f6fed','#e63b2e','#2fae72'],
   skin: ['#ffe3c2','#ffd9b8','#f4c49a','#dfa06f','#b9784e','#8a5636']
@@ -53528,10 +53571,12 @@ const CATALOG = {
 
 const CHAR_DEFAULTS={gender:'female',preset:'haori',outfit:'haori',outfitColor:'#c98a4b',hair:'bob',hairColor:'#241612',
   eyes:'cute',eyeColor:'#5a3420',eyeSize:1,browStyle:'soft',nose:'button',mouth:'smile',skin:'#ffd9b8',
-  headShape:'blocky',headSize:1,bodyShape:'normal',height:1,bodyWidth:1,hat:'none',glasses:'none',badge:'none',handItem:'none',backItem:'none'};
+  headShape:'blocky',headSize:1,bodyShape:'normal',height:1,bodyWidth:1,hat:'none',glasses:'none',badge:'none',handItem:'none',backItem:'none',face:'none',blush:0.85,eyeGap:0.19};
 function normalizeConfig(cfg){
   if(!cfg.scene) cfg.scene='wedding';
   if(!cfg.pose) cfg.pose='bench';
+  cfg.charCount=Math.min(5,Math.max(1,cfg.charCount||2));
+  cfg.charSpacing=cfg.charSpacing||1.05;
   const blankAdj=()=>({distance:0,armLift:0,armForward:0,legBend:0,lean:0,headTilt:0,headTurn:0,bodyTurn:0});
   if(!Array.isArray(cfg.poseAdjust)) cfg.poseAdjust=[blankAdj(),blankAdj()];
   cfg.poseAdjust=cfg.poseAdjust.map(a=>Object.assign(blankAdj(),a));
@@ -53627,6 +53672,26 @@ function renderOptions(){
       `<button class="swatch ${current[activeCategory]===color?'active':''}" data-color="${color}" style="background:${color}" aria-label="${color}"></button>`).join('')}</div>`;
     box.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{
       current[activeCategory]=b.dataset.color; rebuildCharacters(); renderOptions(); syncJson();
+    });
+    return;
+  }
+  if(activeCategory==='sceneCreator'){ renderSceneCreator(); return; }
+  if(activeCategory==='face'){
+    const fdefs=[['eyeGap','Нүдний хоорондын зай',0.13,0.27],['blush','Хацрын улайлт',0,1],['eyeSize','Нүдний хэмжээ',0.7,1.6]];
+    box.innerHTML=`<div class="sliders">${fdefs.map(([key,label,min,max])=>
+      `<div class="sliderrow"><label>${label}</label>
+       <input type="range" min="${min}" max="${max}" step="0.01" value="${current[key]}" data-fslider="${key}">
+       <output>${Math.round(current[key]*100)}</output></div>`).join('')}</div>
+      <div class="grid">${CATALOG.face.map(option=>
+      `<button class="card ${current.face===option.id?'active':''}" data-option="${option.id}">
+         <span class="preview"><img class="thumb" data-thumb="${option.id}" alt=""></span>
+         <span class="label">${option.label}</span></button>`).join('')}</div>`;
+    box.querySelectorAll('[data-fslider]').forEach(inp=>inp.addEventListener('input',()=>{
+      current[inp.dataset.fslider]=parseFloat(inp.value); rebuildCharacters(); syncJson();
+    }));
+    fillThumbnails('face');
+    box.querySelectorAll('[data-option]').forEach(b=>b.onclick=()=>{
+      current.face=b.dataset.option; rebuildCharacters(); renderOptions(); syncJson();
     });
     return;
   }
@@ -54051,6 +54116,42 @@ function buildSimpleScene(id,parent=scene){
       const lamp=ball(g,0.11,'#ffe9a8',px,2.18,-1.2);
       lamp.material=new THREE.MeshBasicMaterial({color:0xffe9a8});
     });
+  }else if(id==='tree'){ // Christmas tree scene
+    makeSky(g,[[0,'#141a3d'],[0.55,'#2c2a5e'],[1,'#5e3a72']],null,0,150);
+    box(g,14,0.1,4.6,'#ffffff',0,0.0,-1.0,0,0,0,0.01);            // snow ground
+    const tx=0, tz=-2.15;
+    cyl(g,0.14,0.20,0.55,'#6b4423',tx,0.28,tz,0,0,0,12);           // trunk
+    cone(g,1.45,1.7,'#1f6e46',tx,1.20,tz,0,0,0,18);
+    cone(g,1.12,1.45,'#278556',tx,1.95,tz,0,0,0,18);
+    cone(g,0.78,1.2,'#2f9e66',tx,2.65,tz,0,0,0,18);
+    cone(g,0.44,0.9,'#37b878',tx,3.25,tz,0,0,0,18);
+    const star=ball(g,0.17,'#ffd84d',tx,3.85,tz,1,1.25,0.5);       // star on top
+    star.material=new THREE.MeshBasicMaterial({color:0xffd84d});
+    const ornCols=['#ff5c8a','#ffd84d','#6ab8e8','#ff8a5c','#b388ff','#ffffff'];
+    for(let i=0;i<42;i++){                                          // ornaments
+      const lvl=i%4, yy=0.75+lvl*0.72+((i*29)%40)/100;
+      const rr=[1.30,1.02,0.70,0.40][lvl]*(0.55+((i*37)%45)/100);
+      const ang=(i*2.399)%(Math.PI*2);
+      const o=ball(g,0.065,ornCols[i%6],tx+Math.cos(ang)*rr,yy,tz+Math.abs(Math.sin(ang))*rr*0.75+0.12);
+      o.material=new THREE.MeshBasicMaterial({color:new THREE.Color(ornCols[i%6])});
+    }
+    [[-1.55,'#ff5c8a','#ffd84d'],[-1.05,'#6ab8e8','#ffffff'],[1.15,'#b388ff','#ffd84d'],[1.65,'#2fae72','#ff5c8a'],[0.75,'#ffd84d','#ff5c8a']].forEach(([gx,gc,rc])=>{ // gifts
+      box(g,0.42,0.34,0.42,gc,gx,0.17,-0.95,0,gx*0.3,0,0.03);
+      box(g,0.46,0.09,0.46,rc,gx,0.38,-0.95,0,gx*0.3,0,0.02);
+      box(g,0.09,0.36,0.44,rc,gx,0.18,-0.95,0,gx*0.3,0,0.01);
+    });
+    for(let i=0;i<=16;i++){ const t=i/16;                            // string lights
+      const b=ball(g,0.045,ornCols[i%6],-3+t*6,3.55-Math.sin(t*Math.PI)*0.5,-1.35);
+      b.material=new THREE.MeshBasicMaterial({color:new THREE.Color(ornCols[i%6])}); }
+    [-2.9,2.9].forEach(px=>{                                         // side pines
+      cyl(g,0.08,0.11,0.5,'#6b4423',px,0.25,-1.8,0,0,0,10);
+      cone(g,0.62,1.3,'#226e4a',px,1.1,-1.8,0,0,0,12);
+      cone(g,0.44,1.05,'#2b8a5c',px,1.85,-1.8,0,0,0,12);
+      cone(g,0.30,0.8,'#ffffff',px,2.5,-1.8,0,0,0,12);
+    });
+    ball(g,0.28,'#ffffff',-2.25,0.28,-0.55); ball(g,0.20,'#ffffff',-2.25,0.68,-0.55); // snowman
+    ball(g,0.032,'#2b2430',-2.32,0.74,-0.36); ball(g,0.032,'#2b2430',-2.18,0.74,-0.36);
+    cone(g,0.04,0.18,'#ff8a1e',-2.25,0.66,-0.33,Math.PI/2,0,0,8);
   }else{ // purple stage
     makeSky(g,[[0,'#2a1447'],[0.6,'#4a2370'],[1,'#6e348f']],null,0,90);
   }
@@ -54107,6 +54208,15 @@ function addSceneAnimation(id,g){
     sign.material=new THREE.MeshBasicMaterial({color:0xff5c9e}); g.add(sign); tagAnim(sign,'pulse',0);
     for(let i=0;i<20;i++){ const f=ball(g,0.03,'#ffe9a8',-3+rnd(i)*6,0.8+rnd(i+4)*2.6,-2.2);
       f.material=new THREE.MeshBasicMaterial({color:0xffe9a8}); tagAnim(f,'twinkle',i*1.1); }
+  }else if(id==='tree'){
+    for(let i=0;i<46;i++) tagAnim(ball(g,0.04,'#ffffff',-3.2+rnd(i)*6.4,0.4+rnd(i+6)*3.8,-0.6+rnd(i+1)*0.9),'fall',i*0.45);
+    const cols=['#ff5c8a','#ffd84d','#6ab8e8','#7ec46a','#ff8a5c'];
+    for(let i=0;i<26;i++){ const lvl=i%4, yy=0.8+lvl*0.72+((i*31)%35)/100;
+      const rr=[1.28,1.0,0.68,0.38][lvl];
+      const b=ball(g,0.045,cols[i%5],Math.cos(i*2.4)*rr,yy,-2.15+Math.abs(Math.sin(i*2.4))*rr*0.75+0.16);
+      b.material=new THREE.MeshBasicMaterial({color:new THREE.Color(cols[i%5])}); tagAnim(b,'twinkle',i*0.7); }
+    for(let i=0;i<16;i++){ const f=ball(g,0.032,'#ffe9a8',-2.8+rnd(i)*5.6,0.5+rnd(i+5)*2.2,-0.9+rnd(i+1)*0.6);
+      f.material=new THREE.MeshBasicMaterial({color:0xffe9a8}); tagAnim(f,'drift',i*1.1); }
   }else{ // purple stage
     [-2.3,2.3].forEach((px,i)=>{
       const beam=cone(g,0.85,3.4,i?'#ff9fd0':'#b388ff',px*0.55,1.9,-1.6,0,0,(i?-1:1)*0.5,20);
@@ -54123,7 +54233,7 @@ function buildSceneDecor(id,parent=scene){
   return g;
 }
 const SCENE_POSES={wedding:'proposal',beach:'titanic',night:'bench',sakura:'hug',
-  garden:'dance',snow:'wave',city:'holding',purple:'wave'};
+  garden:'dance',snow:'wave',city:'holding',purple:'wave',tree:'family'};
 let decorAnims=[], decorFade=null;
 function collectAnims(g){
   decorAnims=[];
@@ -54374,8 +54484,9 @@ function faceDetails(parent,cfg,faceZ=0.40){
   const es=0.345*(cfg.eyeSize||1);
   const eyeMatL=new THREE.MeshBasicMaterial({map:eyeTexture(cfg.eyes,'left',cfg.eyeColor,cfg.gender!=='male'),transparent:true});
   const eyeMatR=new THREE.MeshBasicMaterial({map:eyeTexture(cfg.eyes,'right',cfg.eyeColor,cfg.gender!=='male'),transparent:true});
-  const eL=add(parent,new THREE.PlaneGeometry(es*0.80,es*1.18),eyeMatL,-0.19,1.94,faceZ+0.02);
-  const eR=add(parent,new THREE.PlaneGeometry(es*0.80,es*1.18),eyeMatR, 0.19,1.94,faceZ+0.02);
+  const gap=cfg.eyeGap||0.19;
+  const eL=add(parent,new THREE.PlaneGeometry(es*0.80,es*1.18),eyeMatL,-gap,1.94,faceZ+0.02);
+  const eR=add(parent,new THREE.PlaneGeometry(es*0.80,es*1.18),eyeMatR, gap,1.94,faceZ+0.02);
   eL.castShadow=eR.castShadow=false;
 
   // simple brows
@@ -54388,8 +54499,8 @@ function faceDetails(parent,cfg,faceZ=0.40){
     sad:{w:0.20,h:0.035,y:2.07,rot:0.42}
   }[cfg.browStyle];
   if(B){
-    box(parent,B.w,B.h,0.02,browColor,-0.205,B.y,faceZ+0.02,0,0,B.rot,0.015);
-    box(parent,B.w,B.h,0.02,browColor, 0.205,B.y,faceZ+0.02,0,0,-B.rot,0.015);
+    box(parent,B.w,B.h,0.02,browColor,-(gap+0.015),B.y,faceZ+0.02,0,0,B.rot,0.015);
+    box(parent,B.w,B.h,0.02,browColor, (gap+0.015),B.y,faceZ+0.02,0,0,-B.rot,0.015);
   }
 
   // simple game mouths
@@ -54429,9 +54540,21 @@ function faceDetails(parent,cfg,faceZ=0.40){
   // soft blush
   [-1,1].forEach(side=>{
     const blush=ball(parent,0.10,'#ff9db4',side*0.33,1.78,faceZ+0.005,1.35,0.8,0.25);
-    blush.material=new THREE.MeshStandardMaterial({color:0xffa9bd,roughness:0.9,transparent:true,opacity:0.85});
+    blush.material=new THREE.MeshStandardMaterial({color:0xffa9bd,roughness:0.9,transparent:true,opacity:(cfg.blush===undefined?0.85:cfg.blush)});
     blush.castShadow=false;
   });
+  // freckles / mole / scar
+  if(cfg.face==='freckles'||cfg.face==='frecklesMole'){
+    [[-0.30,1.84],[-0.22,1.80],[-0.14,1.85],[-0.06,1.81],[0.06,1.81],[0.14,1.85],[0.22,1.80],[0.30,1.84],[-0.18,1.76],[0.18,1.76]]
+      .forEach(([fx,fy])=>{ const d=ball(parent,0.016,'#b9784e',fx,fy,faceZ+0.015,1,1,0.4); d.castShadow=false; });
+  }
+  if(cfg.face==='mole'||cfg.face==='frecklesMole'){
+    const m=ball(parent,0.028,'#4a2c1a',0.24,1.72,faceZ+0.015,1,1,0.4); m.castShadow=false;
+  }
+  if(cfg.face==='scar'){
+    box(parent,0.16,0.022,0.015,'#e8a0a8',-0.28,1.88,faceZ+0.015,0,0,0.6,0.008);
+    box(parent,0.05,0.018,0.015,'#e8a0a8',-0.28,1.88,faceZ+0.016,0,0,-0.9,0.006);
+  }
   return {eL,eR};
 }
 
@@ -55123,6 +55246,23 @@ function applyPose(groups,pose,t=0){
         A[0].rotation.set(-0.92,0,-0.30); A[1].rotation.set(-0.92,0,0.55); // hands on her waist
         if(H) H.rotation.x=-0.10;
       }
+    }else if(pose==='gift'){
+      g.position.set(dir*-0.62,Math.abs(Math.sin(t*2+i))*0.02,0.05);
+      g.rotation.y=dir*0.38;
+      if(i%2===0){ A[0].rotation.set(-1.15,0,-0.25); A[1].rotation.set(-1.15,0,0.25); if(H) H.rotation.x=0.08; }
+      else{ A[0].rotation.set(-0.85,0,-0.35); A[1].rotation.set(-0.85,0,0.35); if(H) H.rotation.x=-0.06; }
+    }else if(pose==='family'){
+      g.position.set(dir*-0.62,Math.abs(Math.sin(t*2.2+i*0.8))*0.025,0.02);
+      g.rotation.y=dir*0.08;
+      A[outer].rotation.set(-0.3,0,dir*-(2.1+Math.sin(t*5+i)*0.3));
+      A[inner].rotation.z=dir*-0.22+sway;
+      if(H) H.rotation.z=dir*0.06;
+    }else if(pose==='armsup'){
+      g.position.set(dir*-0.62,Math.abs(Math.sin(t*3.2+i))*0.07,0.02);
+      g.rotation.y=dir*0.10;
+      A[0].rotation.set(0,0,-2.65+Math.sin(t*3.2+i)*0.12);
+      A[1].rotation.set(0,0, 2.65-Math.sin(t*3.2+i)*0.12);
+      if(H) H.rotation.x=-0.12;
     }else{ // holding hands standing, gentle walk sway
       const step=Math.sin(t*2.6+i*Math.PI);
       g.position.set(dir*-0.49,Math.abs(Math.sin(t*2.6+i*Math.PI))*0.035,0.02);
@@ -55131,6 +55271,13 @@ function applyPose(groups,pose,t=0){
       A[outer].rotation.z=dir*(0.12+step*0.14);
       if(H) H.rotation.z=dir*0.07;
       L[0].thigh.rotation.x=step*0.30; L[1].thigh.rotation.x=-step*0.30;
+    }
+    // 1-5 characters in a row (scene creator)
+    const n=(typeof config!=='undefined'&&config.charCount)||groups.length;
+    if(n!==2 && !['titanic','proposal','bench'].includes(pose)){
+      g.position.x=(i-(n-1)/2)*((config&&config.charSpacing)||1.05);
+      g.rotation.y=(n===1?0:((n-1)/2-i)*0.10);
+      const sc=n>=5?0.66:n===4?0.76:n===3?0.88:1; g.scale.setScalar(sc);
     }
     // user's own pose adjustments on top of the chosen pose
     const adj=(typeof config!=='undefined' && Array.isArray(config.poseAdjust) && config.poseAdjust[i])||{};
@@ -55155,7 +55302,9 @@ function applyPose(groups,pose,t=0){
 }
 function rebuildCharacters(){
   characterGroups.forEach(g=>world.remove(g));
-  characterGroups=config.characters.map((cfg,i)=>{
+  const count=Math.min(5,Math.max(1,config.charCount||2));
+  characterGroups=Array.from({length:count},(_,i)=>{
+    const cfg=config.characters[i%2];
     const g=buildCharacter(cfg);
     if(config.pose==='proposal' && i===1) addRingBox(g.userData.arms[0]);
     world.add(g); return g;
@@ -55193,7 +55342,7 @@ function thumbnailFor(category,option){
   if(category==='preset') Object.assign(cfg,option.apply,{preset:option.id});
   else cfg[category]=option.id;
   if(category==='outfit' && option.accent) cfg.outfitColor=option.accent;
-  if(['hair','eyes','eyeColor','browStyle','headShape','nose','mouth'].includes(category)){cfg.hat='none';cfg.glasses='none';cfg.badge='none';}
+  if(['hair','eyes','eyeColor','browStyle','headShape','nose','mouth','face'].includes(category)){cfg.hat='none';cfg.glasses='none';cfg.badge='none';}
   if(category==='hat'){cfg.glasses='none';cfg.badge='none';}
   if(category==='glasses'){cfg.hat='none';cfg.badge='none';}
   const key=category+'|'+(['scene','pose'].includes(category)?option.id+JSON.stringify(config.characters):JSON.stringify(cfg));
@@ -55228,7 +55377,7 @@ function thumbnailFor(category,option){
   const ch=buildCharacter(cfg);
   ch.rotation.y = cfg.hair==='highPonytail' ? -0.35 : cfg.hair==='longStraight' ? 0.45 : 0.12;
   thumbScene.add(ch);
-  if(['hair','hat','glasses','eyes','eyeColor','browStyle','headShape','nose','mouth'].includes(category)){
+  if(['hair','hat','glasses','eyes','eyeColor','browStyle','headShape','nose','mouth','face'].includes(category)){
     thumbCamera.position.set(0.40,2.55,3.30); thumbCamera.lookAt(0,2.34,0);
   }else if(category==='badge'){
     thumbCamera.position.set(0.25,1.80,2.35); thumbCamera.lookAt(0.12,1.52,0);
@@ -55458,6 +55607,134 @@ function animate(){
   activeRing.material.color.setHSL(0.93,0.85,0.62+Math.sin(t*3)*0.07);
   renderer.render(scene,camera);
 }
+
+// ---------- Scene Creator ----------
+function savedScenes(){
+  try{ return JSON.parse(localStorage.getItem('loveScenes')||'{}'); }catch(e){ return {}; }
+}
+function renderSceneCreator(){
+  const box=$('#options');
+  const poses=[['family','👨‍👩‍👧 Гэр бүлийн зураг'],['gift','🎁 Бэлэг өгөх'],['armsup','🙌 Гараа өргөх'],
+    ['hug','🤗 Тэврэх'],['holding','🤝 Хөтлөлцөх'],['wave','👋 Гар даллах'],['dance','💃 Бүжиглэх'],['bench','🪑 Сандал']];
+  const saved=Object.keys(savedScenes());
+  box.innerHTML=`<div class="creator">
+    <h3>🎄 Гацуурын хажууд сцен бүтээх</h3>
+    <div class="row"><button id="scTree" class="${config.scene==='tree'?'active':''}">🎄 Гацууртай сцен</button>
+    <button id="scSnow" class="${config.scene==='snow'?'active':''}">❄️ Цастай гадаа</button>
+    <button id="scNight" class="${config.scene==='night'?'active':''}">🌙 Одтой шөнө</button></div>
+    <label>Хэдэн дүр байх вэ?
+      <span class="row">${[1,2,3,4,5].map(n=>`<button data-count="${n}" class="${(config.charCount||2)===n?'active':''}">${n} дүр</button>`).join('')}</span>
+    </label>
+    <label>Дүрүүдийн хоорондын зай
+      <input type="range" id="scSpacing" min="0.7" max="1.6" step="0.01" value="${config.charSpacing||1.05}">
+    </label>
+    <label>Үйлдэл / поз
+      <span class="row">${poses.map(([id,label])=>`<button data-scpose="${id}" class="${config.pose===id?'active':''}">${label}</button>`).join('')}</span>
+    </label>
+    <h3>🎵 Хөгжим</h3>
+    <div class="row">
+      <label class="filebtn" for="musicInput">Хөгжим оруулах</label>
+      <input type="file" id="musicInput" accept="audio/*" style="position:absolute;opacity:0;width:1px;height:1px;overflow:hidden">
+      <button id="musicPlay">▶ Тоглуулах</button>
+      <button id="musicPause">⏸ Зогсоох</button>
+    </div>
+    <label>Дууны түвшин <input type="range" id="musicVol" min="0" max="1" step="0.01" value="0.8"></label>
+    <h3>🎤 Дуу хоолой</h3>
+    <textarea id="voiceText" rows="2" placeholder="Дүрийн хэлэх үгийг бичээрэй…">Сайн уу! Шинэ жилийн мэнд хүргэе!</textarea>
+    <select id="voiceType">
+      <option value="female">Эмэгтэй хоолой</option>
+      <option value="male">Эрэгтэй хоолой</option>
+      <option value="cute">Хөөрхөн зөөлөн</option>
+      <option value="deep">Нам бүдүүн</option>
+      <option value="robot">Робот</option>
+    </select>
+    <div class="row"><button class="pink" id="voiceSpeak">🔊 Уншуулах</button>
+    <button id="voiceStop">⏹ Зогсоох</button></div>
+    <h3>💾 Хадгалах / ачаалах</h3>
+    <input type="text" id="saveName" placeholder="Сцений нэр, ж: Манай гэр бүл">
+    <div class="row"><button class="pink" id="scSave">Хадгалах</button></div>
+    <div class="row">${saved.length?saved.map(nm=>`<button data-load="${escapeHtml(nm)}">📂 ${escapeHtml(nm)}</button><button data-del="${escapeHtml(nm)}" title="Устгах">✕</button>`).join(''):'<span style="opacity:.75">Хадгалсан сцен байхгүй байна</span>'}</div>
+    <div class="status" id="scStatus"></div>
+  </div>`;
+  const status=msg=>{ const el=box.querySelector('#scStatus'); if(el) el.textContent=msg; };
+  const setScene=id=>{ config.scene=id; rebuildDecor(); rebuildCharacters(); renderOptions(); syncJson(); };
+  box.querySelector('#scTree').onclick=()=>setScene('tree');
+  box.querySelector('#scSnow').onclick=()=>setScene('snow');
+  box.querySelector('#scNight').onclick=()=>setScene('night');
+  box.querySelectorAll('[data-count]').forEach(b=>b.onclick=()=>{
+    config.charCount=+b.dataset.count; rebuildCharacters(); renderOptions(); syncJson();
+  });
+  box.querySelector('#scSpacing').addEventListener('input',e=>{
+    config.charSpacing=parseFloat(e.target.value); syncJson();
+  });
+  box.querySelectorAll('[data-scpose]').forEach(b=>b.onclick=()=>{
+    config.pose=b.dataset.scpose; config.customPose=false; rebuildCharacters(); renderOptions(); syncJson();
+  });
+  const audio=document.getElementById('bgMusic');
+  box.querySelector('#musicInput').addEventListener('change',e=>{
+    const f=e.target.files[0]; if(!f) return;
+    audio.src=URL.createObjectURL(f); audio.play().catch(()=>{});
+    status('🎵 Хөгжим орлоо: '+f.name);
+  });
+  box.querySelector('#musicPlay').onclick=()=>{
+    if(!audio.src){ status('Эхлээд хөгжим оруулаарай 🎵'); return; }
+    audio.play().catch(()=>status('Тоглуулж чадсангүй'));
+  };
+  box.querySelector('#musicPause').onclick=()=>audio.pause();
+  box.querySelector('#musicVol').addEventListener('input',e=>{ audio.volume=parseFloat(e.target.value); });
+  box.querySelector('#voiceSpeak').onclick=()=>{
+    const text=box.querySelector('#voiceText').value.trim();
+    if(!text){ status('Эхлээд текст бичээрэй'); return; }
+    if(!('speechSynthesis' in window)){ status('Энэ төхөөрөмж дээр дуу хоолой дэмжигдэхгүй байна'); return; }
+    const type=box.querySelector('#voiceType').value;
+    const u=new SpeechSynthesisUtterance(text);
+    const conf={female:{pitch:1.15,rate:1},male:{pitch:0.75,rate:0.95},cute:{pitch:1.6,rate:1.05},
+      deep:{pitch:0.45,rate:0.85},robot:{pitch:0.9,rate:0.8}}[type];
+    u.pitch=conf.pitch; u.rate=conf.rate;
+    const voices=speechSynthesis.getVoices();
+    const wantFemale=['female','woman','zira','samantha','google uk english female'];
+    const wantMale=['male','man','david','daniel','google uk english male'];
+    const pickV=names=>voices.find(v=>names.some(n=>v.name.toLowerCase().includes(n)));
+    const v=(type==='female'||type==='cute')?pickV(wantFemale):(type==='male'||type==='deep')?pickV(wantMale):null;
+    if(v) u.voice=v;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    status('🔊 Уншиж байна…');
+  };
+  box.querySelector('#voiceStop').onclick=()=>{ if('speechSynthesis' in window) speechSynthesis.cancel(); };
+  box.querySelector('#scSave').onclick=()=>{
+    const nm=box.querySelector('#saveName').value.trim()||('Сцен '+(Object.keys(savedScenes()).length+1));
+    try{
+      const all=savedScenes(); all[nm]=JSON.parse(JSON.stringify(config));
+      localStorage.setItem('loveScenes',JSON.stringify(all));
+      renderOptions();
+      const el=document.querySelector('#scStatus'); if(el) el.textContent='💾 «'+nm+'» хадгалагдлаа';
+    }catch(e){ status('Хадгалж чадсангүй: '+e.message); }
+  };
+  box.querySelectorAll('[data-load]').forEach(b=>b.onclick=()=>{
+    const all=savedScenes(); const cfg=all[b.dataset.load];
+    if(!cfg){ status('Олдсонгүй'); return; }
+    config=normalizeConfig(JSON.parse(JSON.stringify(cfg)));
+    activeCategory='sceneCreator';
+    rebuildDecor(); rebuildCharacters(); renderAll();
+    const el=document.querySelector('#scStatus'); if(el) el.textContent='📂 «'+b.dataset.load+'» ачаалагдлаа';
+  });
+  box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    try{
+      const all=savedScenes(); delete all[b.dataset.del];
+      localStorage.setItem('loveScenes',JSON.stringify(all));
+      renderOptions();
+    }catch(e){ status('Устгаж чадсангүй'); }
+  });
+}
+
+// ---------- Landing ----------
+document.getElementById('landCreate').onclick=()=>{
+  document.getElementById('landing').style.display='none';
+  resize();
+};
+document.getElementById('landVideo').onclick=()=>{
+  document.getElementById('landSoon').style.display='block';
+};
 
 // Reusable API for the template / custom-story video pages.
 window.LoveCharacterBuilder={
