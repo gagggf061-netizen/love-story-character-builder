@@ -17,6 +17,7 @@ const STATIC_ALLOWLIST = new Map([
   ['/', { file: 'index.html', type: 'text/html; charset=utf-8', cache: 'no-cache' }],
   ['/index.html', { file: 'index.html', type: 'text/html; charset=utf-8', cache: 'no-cache' }],
   ['/studio.js', { file: 'studio.js', type: 'application/javascript; charset=utf-8', cache: 'no-cache' }],
+  ['/studio-video.html', { file: 'studio-video.html', type: 'text/html; charset=utf-8', cache: 'no-cache' }],
   ['/studio.css', { file: 'studio.css', type: 'text/css; charset=utf-8', cache: 'no-cache' }],
   ['/assets/cards/winter_love.jpg', { file: 'public/assets/cards/winter_love.jpg', type: 'image/jpeg', cache: 'public, max-age=86400' }],
   ['/assets/cards/wedding.jpg', { file: 'public/assets/cards/wedding.jpg', type: 'image/jpeg', cache: 'public, max-age=86400' }],
