@@ -53134,7 +53134,7 @@ renderer.setPixelRatio(1);renderer.shadowMap.enabled=false;renderer.shadowMap.ty
 let fullMode=false;
 function quality(full){fullMode=full;const w=full?W:540,h=full?H:960;if(gl.width!==w){gl.width=w;gl.height=h;renderer.setSize(w,h,false);}const ow=full?W:720;if(out.width!==ow){out.width=ow;out.height=ow*16/9;}}
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x2b1055);scene.fog=new THREE.FogExp2(0xc9a8d8,0.006);
-const camera=new THREE.PerspectiveCamera(44,W/H,0.1,200);
+const camera=new THREE.PerspectiveCamera(44,W/H,0.5,80); // tight near/far = stable depth, no z-fight flicker
 scene.add(new THREE.HemisphereLight(0xffe9f2,0x9a7bb8,1.55));
 const sun=new THREE.DirectionalLight(0xffd9a8,2.05);sun.position.set(6,12,8);sun.castShadow=true;sun.shadow.mapSize.set(512,512);sun.shadow.radius=2;sun.shadow.camera.left=-7;sun.shadow.camera.right=7;sun.shadow.camera.top=8;sun.shadow.camera.bottom=-3;sun.shadow.camera.far=40;sun.shadow.bias=-0.0004;scene.add(sun);
 const fill=new THREE.DirectionalLight(0xffd6e8,0.85);fill.position.set(-2,4,18);scene.add(fill); // face fill, no stone-dark faces
@@ -53144,7 +53144,8 @@ const _boxGeo=new Map(),_sphGeo=new Map();
 function box(p,w,h,d,c,x=0,y=0,z=0){const k=w+'|'+h+'|'+d;if(!_boxGeo.has(k))_boxGeo.set(k,new THREE.BoxGeometry(w,h,d));const m=new THREE.Mesh(_boxGeo.get(k),plastic(c));m.position.set(x,y,z);p.add(m);return m;}
 function sph(p,r,c,x=0,y=0,z=0){if(!_sphGeo.has(r))_sphGeo.set(r,new THREE.SphereGeometry(r,12,9));const m=new THREE.Mesh(_sphGeo.get(r),plastic(c,.4));m.position.set(x,y,z);p.add(m);return m;}
 // ground, arch, tree, hearts, stars
-const ground=new THREE.Mesh(new THREE.CircleGeometry(30,40),plastic(0x3d2b63,.9));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const ground=new THREE.Mesh(new THREE.CircleGeometry(30,40),plastic(0x3d2b63,.9));ground.rotation.x=-Math.PI/2;ground.position.y=-0.03;ground.renderOrder=-2;ground.receiveShadow=true;scene.add(ground);
+const _groundMats=new Map();function groundMat(c){if(!_groundMats.has(c)){const m=new THREE.MeshLambertMaterial({color:c});m.polygonOffset=true;m.polygonOffsetFactor=2;m.polygonOffsetUnits=2;_groundMats.set(c,m);}return _groundMats.get(c);}
 const arch=new THREE.Group();scene.add(arch);
 for(const sx of[-2.6,2.6])box(arch,.35,5.2,.35,0xffffff,sx,2.6,-2);
 const archTop=new THREE.Mesh(new THREE.TorusGeometry(2.6,.22,10,32,Math.PI),plastic(0xffffff));archTop.position.set(0,5.2,-2);arch.add(archTop);
@@ -53154,7 +53155,7 @@ const hearts=[];for(let i=0;i<24;i++){const h=sph(scene,.16,0xff4d8d,(Math.rando
 const starGeo=new THREE.BufferGeometry(),sp=new Float32Array(900);
 for(let i=0;i<300;i++){sp[i*3]=(Math.random()-.5)*60;sp[i*3+1]=Math.random()*25;sp[i*3+2]=-18-Math.random()*20;}
 starGeo.setAttribute('position',new THREE.BufferAttribute(sp,3));
-scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffffff,size:.18})));
+scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffffff,size:.18,transparent:true,depthWrite:false})));
 const moon=sph(scene,1.6,0xfff3b0,7,10,-14);
 
 
@@ -53939,13 +53940,12 @@ function buildOutfit(g,cfg){
   // arms: thickness/length follow the body shape
   const arms=[];
   [-1,1].forEach(sd=>{
-    // shoulder pivot WELL outside torso/skirt silhouette; sleeve darker than
-    // torso so the arm never visually merges into the body
-    const arm=new THREE.Group(); arm.position.set(sd*(B.sh+0.14),top-0.09,0);
-    arm.userData.baseX=sd*(B.sh+0.14); g.add(arm);
-    ball(arm,B.arm*0.74,shade(main,-0.18),-sd*0.09,0.01,0,1,0.92,1); // shoulder cap bridging to torso
-    box(arm,B.arm,B.armL*0.60,B.arm*1.2,shade(main,-0.18),sd*B.arm*0.52,-B.armL*0.27+0.05,0,0,0,sd*0.14,0.08); // upper arm
-    const fore=new THREE.Group(); fore.position.set(sd*B.arm*0.68,-B.armL*0.52,0); arm.add(fore);
+    // shoulder pivot at the torso side; sleeve darker than torso so the
+    // arm never visually merges into the body. No shoulder cap ball.
+    const arm=new THREE.Group(); arm.position.set(sd*(B.tw/2+B.arm*0.18),top-0.09,0);
+    arm.userData.baseX=sd*(B.tw/2+B.arm*0.18); g.add(arm);
+    box(arm,B.arm,B.armL*0.60,B.arm*1.2,shade(main,-0.18),sd*B.arm*0.30,-B.armL*0.27+0.05,0,0,0,sd*0.14,0.08); // upper arm
+    const fore=new THREE.Group(); fore.position.set(sd*B.arm*0.55,-B.armL*0.52,0); arm.add(fore);
     arm.userData.forearm=fore;
     box(fore,B.arm*0.94,B.armL*0.54,B.arm*1.14,shade(main,-0.22),sd*B.arm*0.10,-B.armL*0.24+0.04,0,0,0,sd*0.10,0.07); // forearm (elbow bends)
     box(fore,B.arm+0.03,0.13,B.arm*1.25,shade(main,-0.34),sd*B.arm*0.16,-B.armL*0.48+0.10,0,0,0,sd*0.10,0.05); // cuff
@@ -54290,7 +54290,7 @@ function buildVariants(){
   if(girl)scene.remove(girl); if(boy)scene.remove(boy);
   for(const k in variants){scene.remove(variants[k].girl);scene.remove(variants[k].boy);}
   const mk=(g,b)=>{const girl=BuilderChars.buildCharacter(g),boy=BuilderChars.buildCharacter(b);girl.userData.baseScaleY=g.height||1;boy.userData.baseScaleY=b.height||1;girl.userData.cfgGender=g.gender;boy.userData.cfgGender=b.gender;const skirt=['dress','sailor','school','knit'];girl.userData.buttY=skirt.includes(g.outfit)?0.64:0.70;boy.userData.buttY=skirt.includes(b.outfit)?0.64:0.70;
-    for(const c of[girl,boy]){const blob=new THREE.Mesh(new THREE.CircleGeometry(.62,20),new THREE.MeshBasicMaterial({color:0x1a0f24,transparent:true,opacity:.24,depthWrite:false}));blob.rotation.x=-Math.PI/2;blob.scale.set(1,.55,1);c.add(blob);c.userData.blob=blob;}
+    for(const c of[girl,boy]){const blob=new THREE.Mesh(new THREE.CircleGeometry(.62,20),new THREE.MeshBasicMaterial({color:0x1a0f24,transparent:true,opacity:.24,depthWrite:false}));blob.rotation.x=-Math.PI/2;blob.scale.set(1,.55,1);blob.renderOrder=2;c.add(blob);c.userData.blob=blob;}
     return{girl,boy};};
   variants={
     young:mk(girlCfg,boyCfg),
@@ -54331,7 +54331,7 @@ function pose(c,o={}){
   else y=-0.018+Math.sin(t*2.3+ph)*0.008;                                   // idle breath, feet stay planted
   if(!o.sit&&!o.sitGround) y+=(o.floor||0); if(o.y!==undefined&&!o.sit&&!o.sitGround) y+=o.y;
   c.position.set(o.x||0,y,o.z||0);
-  if(c.userData.blob)c.userData.blob.position.y=(0.03-y)/(c.userData.baseScaleY||0.88);
+  if(c.userData.blob)c.userData.blob.position.y=(0.085-y)/(c.userData.baseScaleY||0.88);
   const lean=(o.rx||0)+(walking?0.055:0)+(o.elder?0.08:0);
   const sway=walking?Math.sin(wp)*0.045:Math.sin(t*1.9+ph)*0.010;
   c.rotation.set(lean,(o.ry||0)+(walking?Math.sin(wp)*0.09:0),(o.rz||0)+sway);
@@ -54642,9 +54642,6 @@ for(let i=0;i<10;i++){const a=i/10*Math.PI*2;sph(cake,.13,0xe63b2e,Math.cos(a)*.
 const cone=(p,r,h,c,x,y,z)=>{const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,10),plastic(c,.8));m.position.set(x,y,z);m.castShadow=true;p.add(m);return m;};
 // ---- extra background detail (richer, reference-like, clear of characters) ----
 // S1: cobblestone path + tower windows/awnings
-for(let r=0;r<11;r++)for(let i2=0;i2<8;i2++){
-  const m=new THREE.Mesh(new THREE.CircleGeometry(.5,14),plastic([0xb8a8cc,0xa898c0,0xc4b4d4,0x9a8ab4][(r+i2)%4],.95));
-  m.rotation.x=-Math.PI/2;m.scale.set(1.3,0.82,1);m.position.set(-3.1+i2*.9+(r%2)*.42,.025,1.9-r*.92);S1.add(m);}
 for(const wy of[3.4,5.2,6.9])box(S1,.85,1.25,.14,0xfff2c9,0,wy,-13.32);
 for(const sx of[-1,1]){box(S1,2.6,.16,1.5,sx<0?0xc0392b:0x2e7d5b,sx*6.2,2.9,-8.9);
   box(S1,1.9,2.4,.16,0x8a5a33,sx*6.2,1.2,-9.05);}
@@ -54744,7 +54741,7 @@ function cobbleField(p){
   for(let r=0;r<7;r++)for(let i2=0;i2<6;i2++){
     const m=new THREE.Mesh(new THREE.CircleGeometry(.5,14),plastic([0xb8a8cc,0xa898c0,0xc4b4d4,0x9a8ab4][(r+i2)%4],.95));
     m.rotation.x=-Math.PI/2;m.scale.set(1.3,0.82,1);
-    m.position.set(-3.1+i2*.9+(r%2)*.42,.025,1.9-r*.92);p.add(m);}}
+    m.position.set(-3.1+i2*.9+(r%2)*.42,.035+((r*6+i2)%5)*.004,1.9-r*.92);m.renderOrder=0;p.add(m);}}
 for(const G of[S1,S2,S5,S7,S10,S14,S16]){stringLights(G);cobbleField(G);}
 for(const G of[S1,S5,S10])for(const sx of[-3.6,3.6]){
   box(G,.12,3.1,.12,0x4a3a5e,sx,1.55,-3.2);
@@ -54773,7 +54770,7 @@ function teaCart(p,x,z,ry=0){const g=new THREE.Group();g.position.set(x,0,z);g.r
     w.position.set(sd*.85,.42,.55);g.add(w);}
   for(const sx of[-1.05,1.05])box(g,.1,2.5,.1,0x6b4226,sx,2.6,-.4);
   const roof=box(g,2.9,.14,1.8,0xe63946,0,3.95,-.1);roof.rotation.x=.14;
-  for(let i=0;i<6;i++)box(g,.46,.16,1.82,i%2?0xffffff:0xe63946,-1.2+i*.48,3.97,-.1).rotation.x=.14;
+  for(let i=0;i<6;i++)box(g,.46,.16,1.82,i%2?0xffffff:0xe63946,-1.2+i*.48,4.04,-.1).rotation.x=.14;
   const pot=sph(g,.34,0xd9d9e6,-.55,1.95,.1);pot.scale.set(1,.85,1);
   sph(g,.1,0x8a5a33,-.55,2.28,.1);
   for(let i=0;i<3;i++){const cup=new THREE.Mesh(new THREE.CylinderGeometry(.13,.10,.2,14),plastic([0xff8fb5,0x7fd8c7,0xffd166][i],.5));
@@ -54795,7 +54792,7 @@ for(const G of[S2,S14,S16]){snowman(G,4.1,-3,0.95);hangingHearts(G);pinkTree(G,-
 // big oval lavender cobbles foreground (reference ground)
 for(const G of[S1,S2,S5,S7,S10,S14,S16])for(let r=0;r<3;r++)for(let i2=0;i2<5;i2++){
   const m=new THREE.Mesh(new THREE.CircleGeometry(.72,16),plastic([0xc4b4dc,0xb2a0cc,0xd2c4e6][(r+i2)%3],.95));
-  m.rotation.x=-Math.PI/2;m.scale.set(1.35,.8,1);m.position.set(-3.4+i2*1.7+(r%2)*.7,.03,2.6-r*1.15);G.add(m);}
+  m.rotation.x=-Math.PI/2;m.scale.set(1.35,.8,1);m.position.set(-3.4+i2*1.7+(r%2)*.7,.06+((r*5+i2)%5)*.003,2.6-r*1.15);m.renderOrder=1;G.add(m);}
 
 const GROUPS={S1,S2,S3,S4,S5,S6,S7,S9,S10,S11,S13,S14,S15,S16};
 const BGS={S1:0xb79fd6,S2:0xc9a8dc,S3:0xffe8d6,S4:0xe8dcf5,S5:0xc3aede,S6:0x2b3350,S7:0xa86ca8,S9:0xe8b8d0,S10:0xa98fd0,S11:0xfff0e0,S13:0x2b3350,S14:0xc9a8dc,S15:0xfff0e0,S16:0x9a7fc4};
@@ -54809,8 +54806,8 @@ const leaves=new THREE.Points(leafGeo,new THREE.PointsMaterial({color:0xffc2d6,s
 scene.add(leaves);
 const leafMeshes=[];
 {const lg=new THREE.PlaneGeometry(.3,.2);
- const lm=[0xffffff,0xffeef6,0xffd6e8,0xffffff].map(c=>new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide,transparent:true,opacity:.92}));
- for(let i=0;i<90;i++){const m=new THREE.Mesh(lg,lm[i%4]);scene.add(m);leafMeshes.push(m);}}
+ const lm=[0xffffff,0xffeef6,0xffd6e8,0xffffff].map(c=>new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide,transparent:true,opacity:.92,depthWrite:false}));
+ for(let i=0;i<90;i++){const m=new THREE.Mesh(lg,lm[i%4]);m.renderOrder=10;scene.add(m);leafMeshes.push(m);}}
 function updateLeaves(t,visible){leaves.visible=false;
   leafMeshes.forEach((m,i)=>{m.visible=visible&&i<26;if(!m.visible)return;
     const cyc=4.5+(i%4)*.5, ph=((t+i*1.37)%cyc)/cyc;
@@ -54937,7 +54934,7 @@ const overlays=[];
 function showGroup(id){for(const k in GROUPS)GROUPS[k].visible=(k===id);
   arch.visible=false;moon.visible=(id==='S6'||id==='S13');
   scene.background.setHex(BGS[id]);scene.fog.color.setHex(BGS[id]);
-  ground.material=plastic(GROUNDS[id],.95);}
+  ground.material=groundMat(GROUNDS[id]);}
 // camera by spec: distance/height in cm (1 unit ≈ 56cm, character 150cm)
 let camTarget=null,camLookTarget=null,camPosSm=null,camLookSm=null,lastFrameT=null;
 function camD(distCm,xOff=0,ly=1.62,lz=0,hCm=115,lx=0){
