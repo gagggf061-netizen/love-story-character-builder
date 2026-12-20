@@ -53928,18 +53928,25 @@ function buildOutfit(g,cfg){
     box(g,B.tw*0.9,0.16,B.td*0.92,dark,0,T-B.th*0.32,0,0,0,0,0.04); // narrow waist band
   }
   if(isSkirt){
-    const skirt=cyl(g,B.tw*0.52,B.tw*0.80,0.52,dark,0,B.legL+0.10,0,0,0,0,36);
-    skirt.scale.set(1.12,1,0.78);
+    const skirt=cyl(g,B.tw*0.50,B.tw*0.67,0.52,dark,0,B.legL+0.10,0,0,0,0,36);
+    skirt.scale.set(1.05,1,0.78);
     box(g,B.tw+0.02,0.13,B.td+0.02,dark,0,T-B.th*0.28,0,0,0,0,0.04);
   }
 
   // arms: thickness/length follow the body shape
   const arms=[];
   [-1,1].forEach(sd=>{
-    const arm=new THREE.Group(); arm.position.set(sd*(B.sh+0.11),top-0.09,0); g.add(arm);
-    box(arm,B.arm,B.armL,B.arm*1.2,main,sd*B.arm*0.36,-B.armL/2+0.06,0,0,0,sd*0.16,0.08);
-    box(arm,B.arm+0.03,0.13,B.arm*1.25,dark,sd*B.arm*0.55,-B.armL+0.10,0,0,0,sd*0.16,0.05); // cuff
-    ball(arm,B.arm*0.85,'#fff6ee',sd*B.arm*0.62,-B.armL-0.02,0.02);
+    // shoulder pivot WELL outside torso/skirt silhouette; sleeve darker than
+    // torso so the arm never visually merges into the body
+    const arm=new THREE.Group(); arm.position.set(sd*(B.sh+0.14),top-0.09,0);
+    arm.userData.baseX=sd*(B.sh+0.14); g.add(arm);
+    ball(arm,B.arm*0.74,shade(main,-0.18),-sd*0.09,0.01,0,1,0.92,1); // shoulder cap bridging to torso
+    box(arm,B.arm,B.armL*0.60,B.arm*1.2,shade(main,-0.18),sd*B.arm*0.52,-B.armL*0.27+0.05,0,0,0,sd*0.14,0.08); // upper arm
+    const fore=new THREE.Group(); fore.position.set(sd*B.arm*0.68,-B.armL*0.52,0); arm.add(fore);
+    arm.userData.forearm=fore;
+    box(fore,B.arm*0.94,B.armL*0.54,B.arm*1.14,shade(main,-0.22),sd*B.arm*0.10,-B.armL*0.24+0.04,0,0,0,sd*0.10,0.07); // forearm (elbow bends)
+    box(fore,B.arm+0.03,0.13,B.arm*1.25,shade(main,-0.34),sd*B.arm*0.16,-B.armL*0.48+0.10,0,0,0,sd*0.10,0.05); // cuff
+    ball(fore,B.arm*0.94,'#fff6ee',sd*B.arm*0.20,-B.armL*0.48-0.02,0.03); // big round hand
     arms.push(arm);
   });
 
@@ -54040,7 +54047,7 @@ function buildOutfit(g,cfg){
      for(let i=0;i<3;i++)box(L.shin,B.legW*0.62,0.022,0.03,'#ffffff',0,-shinL+0.145-i*0.035,0.30-i*0.02,0.5,0,0,0.008); // laces
      ball(L.shin,0.07,'#ffffff',0,-shinL+0.09,0.32,1.5,0.55,0.7);}); // toe cap shine
    arms.forEach((A,ai)=>{const sd=ai?1:-1;
-     box(A,B.arm+0.05,0.035,B.arm*1.3,hi,sd*B.arm*0.55,-B.armL+0.175,0,0,0,sd*0.16,0.015);});}
+     box(A.userData.forearm,B.arm+0.05,0.035,B.arm*1.3,hi,sd*B.arm*0.16,-B.armL*0.48+0.20,0,0,0,sd*0.10,0.015);});}
   return {arms, legs, neckY:top+0.05, headPivotY:top+0.07, front:F, torsoW:B.tw, torsoTop:top};
 }
 
@@ -54174,7 +54181,7 @@ function buildHeadMesh(parent,cfg){
 }
 function buildHandItem(arm,cfg){
   if(!cfg.handItem||cfg.handItem==='none') return;
-  const g=new THREE.Group(); g.position.set(0,-0.98,0.14); arm.add(g);
+  const g=new THREE.Group(); g.position.set(0.05,-0.38,0.14); (arm.userData.forearm||arm).add(g);
   const id=cfg.handItem;
   if(id==='bouquet'){cone(g,0.20,0.42,'#fff0f4',0,-0.05,0,Math.PI,0,0,10);[['#ff5c8a',-0.14,0.24],['#ffd84d',0,0.32],['#ff8fb5',0.14,0.24],['#9b7bff',-0.07,0.16],['#ffffff',0.08,0.15]].forEach(([c,x,y])=>ball(g,0.11,c,x,y,0.05));}
   else if(id==='bag'){box(g,0.42,0.36,0.16,'#ff8fb5',0,-0.22,0,0,0,0,0.06);const h=new THREE.Mesh(new THREE.TorusGeometry(0.16,0.03,8,24,Math.PI),mat('#8a4b1f',0.5));h.position.set(0,-0.02,0);g.add(h);ball(g,0.06,'#ffd84d',0,-0.20,0.10);}
@@ -54341,17 +54348,28 @@ function pose(c,o={}){
     gait(L[0],wp,-1);gait(L[1],wp+Math.PI,1);}
   else{ L[0].thigh.rotation.set(0,0,-0.075);L[1].thigh.rotation.set(0,0,0.075);
     L[0].shin.rotation.x=0;L[1].shin.rotation.x=0; }
-  // arms: default hang OUTSIDE torso (left z<0, right z>0); swing opposite to same-side leg
-  const aL=o.armL||[0,-0.22],aR=o.armR||[0,0.22];
+  // arms NEVER enter the torso: hanging/low arms are forced outward past the
+  // torso+skirt silhouette; arms crossing inward are only allowed when raised
+  // well forward, and then the whole shoulder shifts forward so the arm runs
+  // IN FRONT of the chest with clear air, never through it.
+  const aL=o.armL||[0,-0.34],aR=o.armR||[0,0.34];
   const swing=(walking&&!o.noArmSwing)?0.30:0;
-  // clearance clamp: an arm may only cross inward (z toward centre) when raised
-  // forward/up (x<-0.7, hand in front of chest, not inside it); hanging arms
-  // are forced outward so hands never enter torso/skirt.
-  const clear=(a,sd)=>{const inward=sd<0?Math.max(0,a[1]):Math.max(0,-a[1]);
-    const allowed=a[0]<-0.7?0.42:0.0;
-    return a[1]-sd*Math.max(0,inward-allowed)+(walking?sd*0.03:0);};
-  c.userData.arms[0].rotation.set(aL[0]+Math.sin(wp)*swing,aL[2]||0,clear(aL,-1)+Math.sin(t*2.1+ph)*0.015);
-  c.userData.arms[1].rotation.set(aR[0]-Math.sin(wp)*swing,aR[2]||0,clear(aR,1)-Math.cos(t*2.1+ph)*0.015);
+  const clear=(a,sd)=>{
+    const fwd=-a[0]; // how far raised forward
+    const minOut=fwd<0.30?0.34:fwd<0.65?0.20:fwd<1.0?0.10:0.0;      // outward floor by raise
+    const maxIn=fwd<0.65?0.0:fwd<1.0?0.60:fwd<1.25?0.22:0.55; // fwd .65-1 = outer hug arm across partner front       // inward cap only fully forward
+    let z=a[1];
+    if(sd*z<-maxIn)z=-sd*maxIn;                        // inward cap (hug/crossed in front)
+    if(maxIn===0&&sd*z<minOut)z=sd*minOut;             // hanging arms forced outward
+    return z+(walking?sd*0.04:0);};
+  const placeArm=(arm,a,sd,sw,idle)=>{
+    arm.rotation.set(a[0]+sw,a[2]||0,clear(a,sd)+idle);
+    const fwd=clampN((-a[0]-0.45)/0.85,0,1);
+    arm.position.z=a[5]!==undefined?a[5]:fwd*0.20;     // a[5]: hug inner shoulder goes BEHIND torso
+    if(arm.userData.forearm)arm.userData.forearm.rotation.set(a[3]||0,0,a[4]||0); // elbow bend (hug wrap)
+    arm.position.x=(arm.userData.baseX||sd*0.67)+sd*(1-fwd)*0.03;};
+  placeArm(c.userData.arms[0],aL,-1,Math.sin(wp)*swing,Math.sin(t*2.1+ph)*0.015);
+  placeArm(c.userData.arms[1],aR, 1,-Math.sin(wp)*swing,-Math.cos(t*2.1+ph)*0.015);
   c.userData.headPivot.rotation.set(
     (o.headX||0)+(walking?Math.sin(wp*2)*0.03:Math.sin(t*2.6+ph)*0.02)+(o.elder?0.05:0),
     (o.headY||0)+(walking?-Math.sin(wp)*0.05:Math.sin(t*1.4+ph)*0.03),
@@ -54885,15 +54903,16 @@ function choreo(st,t){
   if(st<13.3){ // 1 park clock tower
     showGroup('S1');updateLeaves(t,true);
     const meet=seg(st,0,1.4),hug=seg(st,1.4,1.7),kiss=seg(st,4.2,4.5),hold=seg(st,6.8,7.4),phone=seg(st,9.5,9.9);
-    const gx=lerpN(-1.38,lerpN(-.74,-.62,hug),meet),bx=lerpN(1.38,lerpN(.74,.62,hug),meet);
+    const gx=lerpN(-1.38,lerpN(-.78,-.46,hug),meet),bx=lerpN(1.38,lerpN(.78,.46,hug),meet);
     const walk=meet*Math.PI*3; // 1.5 gait cycles over the approach, ends neutral
-    pose(V.pink.girl,{x:gx,ry:lerpN(1.25,.26,seg(st,0.9,1.7)),walk,squash:hug>0&&hug<1?Math.sin(hug*Math.PI)*.06:0,
-      armL:[lerpN(-.2,-75*D,hug),lerpN(-.35,.40,hug)],armR:[lerpN(0,-75*D,hug),lerpN(-.1,.38,hug)],
-      headY:.3,headZ:-.16*kiss*(1-hold)-.1*hug,headX:.08*kiss});
-    pose(V.pink.boy,{x:bx,ry:lerpN(-1.25,-.26,seg(st,0.9,1.7)),walk:walk+Math.PI,squash:hug>0&&hug<1?Math.sin(hug*Math.PI)*.06:0,
-      armR:[lerpN(-.2,-80*D,Math.max(hug,phone)),lerpN(.35,-.6,Math.max(hug,phone))],
-      armL:[lerpN(0,-75*D,hug),lerpN(.1,-.38,hug)],
-      headY:-15*D*kiss-.15,headZ:.16*kiss*(1-hold)+.1*hug,headX:.08*kiss});
+    pose(V.pink.girl,{x:gx,z:lerpN(0,.16,hug),ry:lerpN(1.25,.78,seg(st,0.9,1.7)),walk,squash:hug>0&&hug<1?Math.sin(hug*Math.PI)*.06:0,
+      armL:[lerpN(-.2,-1.25,hug),lerpN(-.38,.38,hug),0,lerpN(0,.35,hug),lerpN(0,.30,hug),lerpN(0,.12,hug)],
+      armR:[lerpN(0,-1.25,hug),lerpN(-.34,.35,hug),0,lerpN(0,.35,hug),lerpN(0,.25,hug),lerpN(0,0,hug)],
+      headY:-.45*hug,headZ:-.16*kiss*(1-hold)-.1*hug,headX:.08*kiss});
+    pose(V.pink.boy,{x:bx,z:lerpN(0,-.16,hug),ry:lerpN(-1.25,-.78,seg(st,0.9,1.7)),walk:walk+Math.PI,squash:hug>0&&hug<1?Math.sin(hug*Math.PI)*.06:0,
+      armR:[lerpN(-.2,-1.25,Math.max(hug,phone)),lerpN(.38,-.38,Math.max(hug,phone)),0,lerpN(0,.35,Math.max(hug,phone)),lerpN(0,-.30,Math.max(hug,phone)),lerpN(0,.12,Math.max(hug,phone))],
+      armL:[lerpN(0,-1.25,hug),lerpN(.34,-.35,hug),0,lerpN(0,.35,hug),lerpN(0,-.25,hug),lerpN(0,0,hug)],
+      headY:.45*hug-15*D*kiss,headZ:.16*kiss*(1-hold)+.1*hug,headX:.08*kiss});
     setEmotion(V.pink.girl,kiss>.4&&hold<.5?'kiss':hug>.3?'love':'happy');
     setEmotion(V.pink.boy,kiss>.4?'blush':hug>.3?'love':'happy');
     overlays.push(()=>{bubble(girlCfg.name,270,335,.55);bubble(boyCfg.name,810,335,.55);});
@@ -54905,9 +54924,9 @@ function choreo(st,t){
     showGroup('S2');updateLeaves(t,false);wheel.rotation.z=t*.14;
     const turn=seg(st,14.5,15.1);
     pose(V.support.girl,{x:-1.0,seat:.42,z:-.85,sit:true,ry:lerpN(.15,.5,turn),
-      armL:[-1.12,.30],armR:[-1.12,-.30],headY:lerpN(.15,.55,turn),headX:.12});
+      armL:[-1.28,.20,0,-.35,-.45],armR:[-1.28,-.20,0,-.35,.45],headY:lerpN(.15,.55,turn),headX:.12});
     pose(V.support.boy,{x:1.0,seat:.42,z:-.85,sit:true,ry:lerpN(-.15,-.5,turn),
-      armL:[-1.12,.30],armR:[-1.12,-.30],headY:lerpN(-.15,-.55,turn),headX:.12});
+      armL:[-1.28,.20,0,-.35,-.45],armR:[-1.28,-.20,0,-.35,.45],headY:lerpN(-.15,-.55,turn),headX:.12});
     setEmotion(V.support.girl,st>17.2?'surprised':'angry');
     setEmotion(V.support.boy,st>17.2?'surprised':'angry');
     overlays.push(()=>{emoji('😠',400,520,100);emoji('😤',680,520,100);});
@@ -54918,7 +54937,7 @@ function choreo(st,t){
     showGroup('S3');updateLeaves(t,false);pendulum.rotation.z=Math.sin(t*2.6)*.42;
     const wave=seg(st,22,22.4),turn=seg(st,21.4,22.2);
     pose(V.grand.girl,{x:-1.35,seat:.43,floor:.08,z:-2.55,sit:true,elder:true,ry:lerpN(.18,.5,turn),
-      armL:[-1.12,.30],armR:[-1.12,-.30],headY:lerpN(.25,.6,turn),headX:.1});
+      armL:[-1.28,.20,0,-.35,-.45],armR:[-1.28,-.20,0,-.35,.45],headY:lerpN(.25,.6,turn),headX:.1});
     pose(V.grand.boy,{x:1.35,seat:.43,floor:.08,z:-2.55,sit:true,elder:true,ry:-.18,
       armL:[-.55,-.35],armR:[lerpN(-.55,-135*D,wave),lerpN(.35,.42,wave)+Math.sin(t*7)*.22*wave],headY:-.3});
     setEmotion(V.grand.girl,'angry');setEmotion(V.grand.boy,wave>.4?'happy':'worried');
@@ -54963,12 +54982,14 @@ function choreo(st,t){
   else if(st<49.5){ // 7 tower hug 47.3
     showGroup('S1');updateLeaves(t,true);
     const hug=seg(st,47.3,47.7);
-    pose(V.young.girl,{x:lerpN(lerpN(-1.35,-.95,seg(st,44.4,47.3)),-.62,hug),ry:lerpN(1.2,.26,seg(st,46.4,47.6)),walk:seg(st,44.4,47.3)*Math.PI*3,
-      armL:[lerpN(-.2,-75*D,hug),lerpN(-.35,.40,hug)],armR:[lerpN(0,-75*D,hug),lerpN(-.1,.38,hug)],
-      headY:.32,headZ:-.14*hug});
-    pose(V.young.boy,{x:lerpN(lerpN(1.35,.95,seg(st,44.4,47.3)),.62,hug),ry:lerpN(-1.2,-.26,seg(st,46.4,47.6)),walk:seg(st,44.4,47.3)*Math.PI*3+Math.PI,
-      armR:[lerpN(-.2,-75*D,hug),lerpN(.35,-.40,hug)],armL:[lerpN(0,-75*D,hug),lerpN(.1,-.38,hug)],
-      headY:-.32,headZ:.14*hug});
+    pose(V.young.girl,{x:lerpN(lerpN(-1.35,-.95,seg(st,44.4,47.3)),-.46,hug),z:lerpN(0,.16,hug),ry:lerpN(1.2,.78,seg(st,46.4,47.6)),walk:seg(st,44.4,47.3)*Math.PI*3,
+      armL:[lerpN(-.2,-1.25,hug),lerpN(-.38,.38,hug),0,lerpN(0,.35,hug),lerpN(0,.30,hug),lerpN(0,.12,hug)],
+      armR:[lerpN(0,-1.25,hug),lerpN(-.34,.35,hug),0,lerpN(0,.35,hug),lerpN(0,.25,hug),lerpN(0,0,hug)],
+      headY:-.45*hug,headZ:-.14*hug});
+    pose(V.young.boy,{x:lerpN(lerpN(1.35,.95,seg(st,44.4,47.3)),.46,hug),z:lerpN(0,-.16,hug),ry:lerpN(-1.2,-.78,seg(st,46.4,47.6)),walk:seg(st,44.4,47.3)*Math.PI*3+Math.PI,
+      armR:[lerpN(-.2,-1.25,hug),lerpN(.38,-.38,hug),0,lerpN(0,.35,hug),lerpN(0,-.30,hug),lerpN(0,.12,hug)],
+      armL:[lerpN(0,-1.25,hug),lerpN(.34,-.35,hug),0,lerpN(0,.35,hug),lerpN(0,-.25,hug),lerpN(0,0,hug)],
+      headY:.45*hug,headZ:.14*hug});
     setEmotion(V.young.girl,hug>.3?'love':'happy');setEmotion(V.young.boy,hug>.3?'love':'happy');
     if(hug>.4)overlays.push(()=>heart2d(540,600,1.2));
     camD(240,0,1.62,0,115);
@@ -55015,8 +55036,8 @@ function choreo(st,t){
   else if(st<80){ // 11 morning room hug
     showGroup('S11');updateLeaves(t,false);
     const hug=seg(st,78.7,79.1);
-    pose(V.young.girl,{x:lerpN(-.9,-.62,hug),z:-1.3,floor:.07,ry:.26,armL:[-75*D,.40],armR:[-75*D,.38],headY:.34,headZ:-.14});
-    pose(V.young.boy,{x:lerpN(.9,.62,hug),z:-1.3,floor:.07,ry:-.26,armR:[-75*D,-.40],armL:[-75*D,-.38],headY:-.34,headZ:.14});
+    pose(V.young.girl,{x:lerpN(-.9,-.46,hug),z:lerpN(-1.3,-1.14,hug),floor:.07,ry:.78,armL:[-1.25,.38,0,.35,.30,.12],armR:[-1.25,.35,0,.35,.25,0],headY:-.45,headZ:-.14});
+    pose(V.young.boy,{x:lerpN(.9,.46,hug),z:lerpN(-1.3,-1.46,hug),floor:.07,ry:-.78,armR:[-1.25,-.38,0,.35,-.30,.12],armL:[-1.25,-.35,0,.35,-.25,0],headY:.45,headZ:.14});
     setEmotion(V.young.girl,'love');setEmotion(V.young.boy,'love');
     overlays.push(()=>heart2d(540,600,1.2));
     camD(220,0,1.62,-.8,115);
