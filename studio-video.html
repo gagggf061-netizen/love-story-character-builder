@@ -53936,7 +53936,7 @@ function buildOutfit(g,cfg){
   // arms: thickness/length follow the body shape
   const arms=[];
   [-1,1].forEach(sd=>{
-    const arm=new THREE.Group(); arm.position.set(sd*B.sh,top-0.09,0); g.add(arm);
+    const arm=new THREE.Group(); arm.position.set(sd*(B.sh+0.11),top-0.09,0); g.add(arm);
     box(arm,B.arm,B.armL,B.arm*1.2,main,sd*B.arm*0.36,-B.armL/2+0.06,0,0,0,sd*0.16,0.08);
     box(arm,B.arm+0.03,0.13,B.arm*1.25,dark,sd*B.arm*0.55,-B.armL+0.10,0,0,0,sd*0.16,0.05); // cuff
     ball(arm,B.arm*0.85,'#fff6ee',sd*B.arm*0.62,-B.armL-0.02,0.02);
@@ -54311,13 +54311,13 @@ function pose(c,o={}){
   let y;
   if(o.sit) y=(o.seat!==undefined?o.seat:0.42)+(o.floor||0)-(c.userData.buttY||0.67);   // butt exactly ON seat top
   else if(o.sitGround) y=0.08-(c.userData.buttY||0.67);                    // butt on blanket
-  else if(walking) y=-0.035+Math.abs(Math.cos(wp))*0.045;                   // rises at mid-stance, dips at double support
+  else if(walking) y=-0.012-(1-Math.abs(Math.cos(wp)))*0.045;                   // rises at mid-stance, dips at double support
   else y=-0.018+Math.sin(t*2.3+ph)*0.008;                                   // idle breath, feet stay planted
   if(!o.sit&&!o.sitGround) y+=(o.floor||0); if(o.y!==undefined&&!o.sit&&!o.sitGround) y+=o.y;
   c.position.set(o.x||0,y,o.z||0);
-  const lean=(o.rx||0)+(walking?0.04:0)+(o.elder?0.08:0);
-  const sway=walking?Math.sin(wp)*0.035:Math.sin(t*1.9+ph)*0.010;
-  c.rotation.set(lean,(o.ry||0)+(walking?Math.sin(wp)*0.07:0),(o.rz||0)+sway);
+  const lean=(o.rx||0)+(walking?0.055:0)+(o.elder?0.08:0);
+  const sway=walking?Math.sin(wp)*0.028:Math.sin(t*1.9+ph)*0.010;
+  c.rotation.set(lean,(o.ry||0)+(walking?Math.sin(wp)*0.055:0),(o.rz||0)+sway);
   c.scale.set(1,c.userData.baseScaleY||0.88,1);   // builder proportions, NEVER stretched/squashed
   // legs
   const L=c.userData.legs, amp=o.walkAmp||0.42;
@@ -54325,24 +54325,33 @@ function pose(c,o={}){
     L[0].thigh.rotation.set(-1.28,0,-0.52);L[1].thigh.rotation.set(-1.28,0,0.52);
     L[0].shin.rotation.x=1.72;L[1].shin.rotation.x=1.72;}
   else if(o.sit){ // thigh angled down-forward, shin vertical => feet flat on floor, butt on seat edge
-    L[0].thigh.rotation.set(-1.12,0,-0.14);L[1].thigh.rotation.set(-1.12,0,0.14);
+    L[0].thigh.rotation.set(-1.12,0,-0.20);L[1].thigh.rotation.set(-1.12,0,0.20);
     L[0].shin.rotation.x=1.12;L[1].shin.rotation.x=1.12;}
   else if(walking){ // human gait: heel-strike -> flat -> toe-off -> swing (knee folds mid-swing)
     const gait=(leg,p,sd)=>{
-      const sw=Math.sin(p);                       // +1 leg fully forward (heel strike), -1 toe-off
-      leg.thigh.rotation.set(-sw*amp,0,sd*0.045);
-      // knee: nearly straight at heel-strike/stance, folds ~55deg while swinging through
-      const swing=Math.pow(Math.max(0,Math.sin(p+2.35)),1.6);
-      leg.shin.rotation.x=0.05+swing*0.95+Math.max(0,-sw)*0.10; // toe-off push
+      // phase p: 0 = leg passing under body moving forward, PI/2 = heel strike front,
+      // PI = passing (stance), 3PI/2 = toe-off back. Knee bends ONLY in swing (p in PI..2PI
+      // i.e. leg travelling back->front through the air), straight in stance.
+      const sw=Math.sin(p);
+      leg.thigh.rotation.set(-sw*amp,0,sd*0.075);          // legs apart, never merge
+      const swingPhase=((p%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
+      const swing=swingPhase>Math.PI?Math.sin((swingPhase-Math.PI)/Math.PI*Math.PI):0;
+      leg.shin.rotation.x=0.04+Math.pow(swing,1.35)*0.85;  // fold mid-swing, extend before heel strike
     };
     gait(L[0],wp,-1);gait(L[1],wp+Math.PI,1);}
-  else{ L[0].thigh.rotation.set(0,0,-0.045);L[1].thigh.rotation.set(0,0,0.045);
+  else{ L[0].thigh.rotation.set(0,0,-0.075);L[1].thigh.rotation.set(0,0,0.075);
     L[0].shin.rotation.x=0;L[1].shin.rotation.x=0; }
   // arms: default hang OUTSIDE torso (left z<0, right z>0); swing opposite to same-side leg
-  const aL=o.armL||[0,-0.20],aR=o.armR||[0,0.20];
-  const swing=(walking&&!o.noArmSwing)?0.42:0;
-  c.userData.arms[0].rotation.set(aL[0]+Math.sin(wp)*swing,aL[2]||0,aL[1]+Math.sin(t*2.1+ph)*0.02);
-  c.userData.arms[1].rotation.set(aR[0]-Math.sin(wp)*swing,aR[2]||0,aR[1]-Math.cos(t*2.1+ph)*0.02);
+  const aL=o.armL||[0,-0.22],aR=o.armR||[0,0.22];
+  const swing=(walking&&!o.noArmSwing)?0.30:0;
+  // clearance clamp: an arm may only cross inward (z toward centre) when raised
+  // forward/up (x<-0.7, hand in front of chest, not inside it); hanging arms
+  // are forced outward so hands never enter torso/skirt.
+  const clear=(a,sd)=>{const inward=sd<0?Math.max(0,a[1]):Math.max(0,-a[1]);
+    const allowed=a[0]<-0.7?0.42:0.0;
+    return a[1]-sd*Math.max(0,inward-allowed)+(walking?sd*0.03:0);};
+  c.userData.arms[0].rotation.set(aL[0]+Math.sin(wp)*swing,aL[2]||0,clear(aL,-1)+Math.sin(t*2.1+ph)*0.015);
+  c.userData.arms[1].rotation.set(aR[0]-Math.sin(wp)*swing,aR[2]||0,clear(aR,1)-Math.cos(t*2.1+ph)*0.015);
   c.userData.headPivot.rotation.set(
     (o.headX||0)+(walking?Math.sin(wp*2)*0.03:Math.sin(t*2.6+ph)*0.02)+(o.elder?0.05:0),
     (o.headY||0)+(walking?-Math.sin(wp)*0.05:Math.sin(t*1.4+ph)*0.03),
@@ -54834,8 +54843,18 @@ function showGroup(id){for(const k in GROUPS)GROUPS[k].visible=(k===id);
   scene.background.setHex(BGS[id]);scene.fog.color.setHex(BGS[id]);
   ground.material=plastic(GROUNDS[id],.95);}
 // camera by spec: distance/height in cm (1 unit ≈ 56cm, character 150cm)
+let camTarget=null,camLookTarget=null,camPosSm=null,camLookSm=null,lastFrameT=null;
 function camD(distCm,xOff=0,ly=1.62,lz=0,hCm=115,lx=0){
-  camera.position.set(lx+xOff,hCm/56,lz+distCm*1.66/56);camera.lookAt(lx,ly-0.28,lz);}
+  // slow continuous drift so the shot always breathes, never jitters
+  const drift=Math.sin(curSt*0.22)*0.10;
+  camTarget=new THREE.Vector3(lx+xOff+drift,hCm/56+Math.sin(curSt*0.17)*0.03,lz+distCm*1.66/56);
+  camLookTarget=new THREE.Vector3(lx,ly-0.28,lz);}
+function applyCamera(t){
+  if(!camTarget)return;
+  const dt=lastFrameT===null?1:Math.abs(t-lastFrameT); lastFrameT=t;
+  if(!camPosSm||dt>0.6){camPosSm=camTarget.clone();camLookSm=camLookTarget.clone();}
+  else{const k=1-Math.exp(-dt*1.5);camPosSm.lerp(camTarget,k);camLookSm.lerp(camLookTarget,k);}
+  camera.position.copy(camPosSm);camera.lookAt(camLookSm);}
 const BADGE_TIMES=[2.1,4.4,5.8,7.6,12.0,34.3,48.2,65.8,74.0,96.5];
 function badgePop(text,x,y,start,color='#D94A4E',scale=1){
   const age=curSt-start;if(age<0||age>1.45)return;
@@ -54849,14 +54868,14 @@ function choreo(st,t){
   if(st<13.3){ // 1 park clock tower
     showGroup('S1');updateLeaves(t,true);
     const meet=seg(st,0,1.4),hug=seg(st,1.4,1.7),kiss=seg(st,4.2,4.5),hold=seg(st,6.8,7.4),phone=seg(st,9.5,9.9);
-    const gx=lerpN(-1.38,lerpN(-.74,-.55,hug),meet),bx=lerpN(1.38,lerpN(.74,.55,hug),meet);
-    const walk=meet<1?t*2.15:0;
-    pose(V.pink.girl,{x:gx,ry:lerpN(.45,.26,meet),walk,squash:hug>0&&hug<1?Math.sin(hug*Math.PI)*.06:0,
-      armL:[lerpN(-.2,-75*D,hug),lerpN(-.35,.6,hug)],armR:[lerpN(0,-75*D,hug),lerpN(-.1,.55,hug)],
+    const gx=lerpN(-1.38,lerpN(-.74,-.62,hug),meet),bx=lerpN(1.38,lerpN(.74,.62,hug),meet);
+    const walk=meet*Math.PI*3; // 1.5 gait cycles over the approach, ends neutral
+    pose(V.pink.girl,{x:gx,ry:lerpN(1.25,.26,seg(st,0.9,1.7)),walk,squash:hug>0&&hug<1?Math.sin(hug*Math.PI)*.06:0,
+      armL:[lerpN(-.2,-75*D,hug),lerpN(-.35,.40,hug)],armR:[lerpN(0,-75*D,hug),lerpN(-.1,.38,hug)],
       headY:.3,headZ:-.16*kiss*(1-hold)-.1*hug,headX:.08*kiss});
-    pose(V.pink.boy,{x:bx,ry:lerpN(-.45,-.26,meet),walk:walk+Math.PI,squash:hug>0&&hug<1?Math.sin(hug*Math.PI)*.06:0,
+    pose(V.pink.boy,{x:bx,ry:lerpN(-1.25,-.26,seg(st,0.9,1.7)),walk:walk+Math.PI,squash:hug>0&&hug<1?Math.sin(hug*Math.PI)*.06:0,
       armR:[lerpN(-.2,-80*D,Math.max(hug,phone)),lerpN(.35,-.6,Math.max(hug,phone))],
-      armL:[lerpN(0,-75*D,hug),lerpN(.1,-.55,hug)],
+      armL:[lerpN(0,-75*D,hug),lerpN(.1,-.38,hug)],
       headY:-15*D*kiss-.15,headZ:.16*kiss*(1-hold)+.1*hug,headX:.08*kiss});
     setEmotion(V.pink.girl,kiss>.4&&hold<.5?'kiss':hug>.3?'love':'happy');
     setEmotion(V.pink.boy,kiss>.4?'blush':hug>.3?'love':'happy');
@@ -54868,9 +54887,9 @@ function choreo(st,t){
     showGroup('S2');updateLeaves(t,false);wheel.rotation.z=t*.14;
     const turn=seg(st,14.5,15.1);
     pose(V.support.girl,{x:-1.0,seat:.42,z:-.85,sit:true,ry:lerpN(.15,.5,turn),
-      armL:[-1.05,.62],armR:[-1.05,-.62],headY:lerpN(.15,.55,turn),headX:.12});
+      armL:[-1.12,.30],armR:[-1.12,-.30],headY:lerpN(.15,.55,turn),headX:.12});
     pose(V.support.boy,{x:1.0,seat:.42,z:-.85,sit:true,ry:lerpN(-.15,-.5,turn),
-      armL:[-1.05,.62],armR:[-1.05,-.62],headY:lerpN(-.15,-.55,turn),headX:.12});
+      armL:[-1.12,.30],armR:[-1.12,-.30],headY:lerpN(-.15,-.55,turn),headX:.12});
     setEmotion(V.support.girl,st>17.2?'surprised':'angry');
     setEmotion(V.support.boy,st>17.2?'surprised':'angry');
     overlays.push(()=>{emoji('😠',400,520,100);emoji('😤',680,520,100);});
@@ -54881,7 +54900,7 @@ function choreo(st,t){
     showGroup('S3');updateLeaves(t,false);pendulum.rotation.z=Math.sin(t*2.6)*.42;
     const wave=seg(st,22,22.4),turn=seg(st,21.4,22.2);
     pose(V.grand.girl,{x:-1.35,seat:.43,floor:.08,z:-2.55,sit:true,elder:true,ry:lerpN(.18,.5,turn),
-      armL:[-1.05,.6],armR:[-1.05,-.6],headY:lerpN(.25,.6,turn),headX:.1});
+      armL:[-1.12,.30],armR:[-1.12,-.30],headY:lerpN(.25,.6,turn),headX:.1});
     pose(V.grand.boy,{x:1.35,seat:.43,floor:.08,z:-2.55,sit:true,elder:true,ry:-.18,
       armL:[-.55,-.35],armR:[lerpN(-.55,-135*D,wave),lerpN(.35,.42,wave)+Math.sin(t*7)*.22*wave],headY:-.3});
     setEmotion(V.grand.girl,'angry');setEmotion(V.grand.boy,wave>.4?'happy':'worried');
@@ -54900,11 +54919,11 @@ function choreo(st,t){
   else if(st<35.8){ // 5 autumn street meet, hold hands 33.3
     showGroup('S5');updateLeaves(t,true);
     const gx=lerpN(-1.2,-.62,seg(st,30.6,33.3)),bx=lerpN(1.4,.62,seg(st,30.6,33.3));
-    const walking=st<33.3?t*1.15:0,hold=seg(st,33.3,33.7);
-    pose(V.young.girl,{x:gx,ry:.2,walk:walking,walkAmp:.46,noArmSwing:hold>.3,
-      armL:[-.25,-.24],armR:[lerpN(-.2,-.55,hold),lerpN(-.1,.55,hold)],headY:.34,headZ:-.08});
-    pose(V.young.boy,{x:bx,ry:-.2,walk:walking+Math.PI,walkAmp:.46,noArmSwing:hold>.3,
-      armR:[-.25,.24],armL:[lerpN(-.2,-.55,hold),lerpN(.1,-.55,hold)],headY:-.34,headZ:.08});
+    const walking=seg(st,30.6,33.3)*Math.PI*3,hold=seg(st,33.3,33.7);
+    pose(V.young.girl,{x:gx,ry:lerpN(1.2,.2,seg(st,32.4,33.6)),walk:walking,walkAmp:.44,noArmSwing:hold>.3,
+      armL:[-.25,-.24],armR:[lerpN(-.2,-.42,hold),lerpN(-.1,.22,hold)],headY:.34,headZ:-.08});
+    pose(V.young.boy,{x:bx,ry:lerpN(-1.2,-.2,seg(st,32.4,33.6)),walk:walking+Math.PI,walkAmp:.44,noArmSwing:hold>.3,
+      armR:[-.25,.24],armL:[lerpN(-.2,-.42,hold),lerpN(.1,-.22,hold)],headY:-.34,headZ:.08});
     setEmotion(V.young.girl,hold>.4?'love':'happy');setEmotion(V.young.boy,hold>.4?'blush':'happy');
     if(hold>.4)overlays.push(()=>{for(let i=0;i<3;i++)heart2d(400+i*140,560-((t*55+i*80)%200),.55,'#FF5A8A',.9);});
     camD(lerpN(240,260,seg(st,30.6,33.5)),0,1.62,0,110);
@@ -54926,11 +54945,11 @@ function choreo(st,t){
   else if(st<49.5){ // 7 tower hug 47.3
     showGroup('S1');updateLeaves(t,true);
     const hug=seg(st,47.3,47.7);
-    pose(V.young.girl,{x:lerpN(lerpN(-1.35,-.95,seg(st,44.4,47.3)),-.55,hug),ry:.26,walk:st<47.3?t*0.85:0,
-      armL:[lerpN(-.2,-75*D,hug),lerpN(-.35,.6,hug)],armR:[lerpN(0,-75*D,hug),lerpN(-.1,.55,hug)],
+    pose(V.young.girl,{x:lerpN(lerpN(-1.35,-.95,seg(st,44.4,47.3)),-.62,hug),ry:lerpN(1.2,.26,seg(st,46.4,47.6)),walk:seg(st,44.4,47.3)*Math.PI*3,
+      armL:[lerpN(-.2,-75*D,hug),lerpN(-.35,.40,hug)],armR:[lerpN(0,-75*D,hug),lerpN(-.1,.38,hug)],
       headY:.32,headZ:-.14*hug});
-    pose(V.young.boy,{x:lerpN(lerpN(1.35,.95,seg(st,44.4,47.3)),.55,hug),ry:-.26,walk:st<47.3?t*0.85+Math.PI:0,
-      armR:[lerpN(-.2,-75*D,hug),lerpN(.35,-.6,hug)],armL:[lerpN(0,-75*D,hug),lerpN(.1,-.55,hug)],
+    pose(V.young.boy,{x:lerpN(lerpN(1.35,.95,seg(st,44.4,47.3)),.62,hug),ry:lerpN(-1.2,-.26,seg(st,46.4,47.6)),walk:seg(st,44.4,47.3)*Math.PI*3+Math.PI,
+      armR:[lerpN(-.2,-75*D,hug),lerpN(.35,-.40,hug)],armL:[lerpN(0,-75*D,hug),lerpN(.1,-.38,hug)],
       headY:-.32,headZ:.14*hug});
     setEmotion(V.young.girl,hug>.3?'love':'happy');setEmotion(V.young.boy,hug>.3?'love':'happy');
     if(hug>.4)overlays.push(()=>heart2d(540,600,1.2));
@@ -54962,10 +54981,10 @@ function choreo(st,t){
     const talk1=st>57&&st<62,talk2=st>=62&&st<65.5;
     const kiss1=seg(st,65.5,66),kiss2=seg(st,73.5,74);
     const close=seg(st,67.5,68.5)*(1-seg(st,72.8,73.8));
-    pose(V.young.girl,{x:lerpN(-.8,-.53,Math.max(kiss1,kiss2)),ry:.26,rx:.08*Math.max(kiss1,kiss2),
-      armL:[talk2?-45*D:-.3,-.26],armR:[-.85,.5],headY:.36,headZ:-.16*Math.max(kiss1,kiss2)});
-    pose(V.young.boy,{x:lerpN(.8,.53,Math.max(kiss1,kiss2)),ry:-.26,rx:.08*Math.max(kiss1,kiss2),
-      armR:[talk1?-60*D:-.3,.26],armL:[-.85,-.5],headY:-.36,headZ:.16*Math.max(kiss1,kiss2)});
+    pose(V.young.girl,{x:lerpN(-.8,-.60,Math.max(kiss1,kiss2)),ry:.26,rx:.08*Math.max(kiss1,kiss2),
+      armL:[talk2?-45*D:-.3,-.26],armR:[-.9,.38],headY:.36,headZ:-.16*Math.max(kiss1,kiss2)});
+    pose(V.young.boy,{x:lerpN(.8,.60,Math.max(kiss1,kiss2)),ry:-.26,rx:.08*Math.max(kiss1,kiss2),
+      armR:[talk1?-60*D:-.3,.26],armL:[-.9,-.38],headY:-.36,headZ:.16*Math.max(kiss1,kiss2)});
     setEmotion(V.young.girl,kiss1>.4&&kiss2<.4?'kiss':close>.3?'love':'happy');
     setEmotion(V.young.boy,kiss2>.4?'kiss':close>.3?'blush':'happy');
     if(st<65.5)overlays.push(()=>{bubble(girlCfg.name,290,540,.88);bubble(boyCfg.name,790,540,.88);});
@@ -54978,27 +54997,27 @@ function choreo(st,t){
   else if(st<80){ // 11 morning room hug
     showGroup('S11');updateLeaves(t,false);
     const hug=seg(st,78.7,79.1);
-    pose(V.young.girl,{x:lerpN(-.9,-.55,hug),z:-1.3,floor:.07,ry:.26,armL:[-75*D,.6],armR:[-75*D,.55],headY:.34,headZ:-.14});
-    pose(V.young.boy,{x:lerpN(.9,.55,hug),z:-1.3,floor:.07,ry:-.26,armR:[-75*D,-.6],armL:[-75*D,-.55],headY:-.34,headZ:.14});
+    pose(V.young.girl,{x:lerpN(-.9,-.62,hug),z:-1.3,floor:.07,ry:.26,armL:[-75*D,.40],armR:[-75*D,.38],headY:.34,headZ:-.14});
+    pose(V.young.boy,{x:lerpN(.9,.62,hug),z:-1.3,floor:.07,ry:-.26,armR:[-75*D,-.40],armL:[-75*D,-.38],headY:-.34,headZ:.14});
     setEmotion(V.young.girl,'love');setEmotion(V.young.boy,'love');
     overlays.push(()=>heart2d(540,600,1.2));
     camD(220,0,1.62,-.8,115);
   }
   else if(st<82){ // 12 tower walk holding hands, camera retreats
     showGroup('S1');updateLeaves(t,true);
-    const w=t*2.2;
-    pose(V.young.girl,{x:-.6,z:lerpN(-.7,.25,seg(st,80,82)),ry:.18,walk:w,noArmSwing:true,armL:[-.3+Math.sin(w)*.30,-.24],armR:[-.55,.55],headY:.34,headZ:-.06});
-    pose(V.young.boy,{x:.6,z:lerpN(-.7,.25,seg(st,80,82)),ry:-.18,walk:w+Math.PI,noArmSwing:true,armR:[-.3-Math.sin(w)*.30,.24],armL:[-.55,-.55],headY:-.34,headZ:.06});
+    const w=(st-80)*2.6;
+    pose(V.young.girl,{x:-.6,z:lerpN(-.7,.25,seg(st,80,82)),ry:.18,walk:w,noArmSwing:true,armL:[-.3+Math.sin(w)*.30,-.24],armR:[-.42,.22],headY:.34,headZ:-.06});
+    pose(V.young.boy,{x:.6,z:lerpN(-.7,.25,seg(st,80,82)),ry:-.18,walk:w+Math.PI,noArmSwing:true,armR:[-.3-Math.sin(w)*.30,.24],armL:[-.42,-.22],headY:-.34,headZ:.06});
     setEmotion(V.young.girl,'happy');setEmotion(V.young.boy,'blush');
     camD(lerpN(225,255,seg(st,80,82)),0,1.62,0,110);
   }
   else if(st<85.2){ // 13 night room kiss 83.5
     showGroup('S13');updateLeaves(t,false);
     const kiss=seg(st,83.5,84);
-    pose(V.young.girl,{x:lerpN(-.8,-.53,kiss),z:-1.3,floor:.07,ry:lerpN(.2,.45,kiss),rx:.08*kiss,
-      armL:[-.35,-.24],armR:[-1.05,.5],headY:.4,headZ:-.16*kiss});
-    pose(V.young.boy,{x:lerpN(.8,.53,kiss),z:-1.3,floor:.07,ry:-.26,rx:.08*kiss,
-      armR:[-.35,.24],armL:[-1.05,-.5],headY:-.4,headZ:.16*kiss});
+    pose(V.young.girl,{x:lerpN(-.8,-.60,kiss),z:-1.3,floor:.07,ry:lerpN(.2,.45,kiss),rx:.08*kiss,
+      armL:[-.35,-.24],armR:[-1.05,.38],headY:.4,headZ:-.16*kiss});
+    pose(V.young.boy,{x:lerpN(.8,.60,kiss),z:-1.3,floor:.07,ry:-.26,rx:.08*kiss,
+      armR:[-.35,.24],armL:[-1.05,-.38],headY:-.4,headZ:.16*kiss});
     setEmotion(V.young.girl,kiss>.4?'kiss':'happy');setEmotion(V.young.boy,kiss>.4?'blush':'happy');
     if(kiss>.4)overlays.push(()=>heart2d(540,600,1.25));
     camD(220,0,1.62,-.8,115);
@@ -55061,12 +55080,16 @@ function drawCaption(t,dur){
  ctx.strokeStyle='#0a0b10';ctx.strokeText(word,0,0);
  ctx.fillStyle=idx%3===1?'#FFE600':'#FFFFFF';ctx.fillText(word,0,0);ctx.restore();
 }
+const SCENE_BOUNDS=[13.3,18.8,26,30.6,35.8,44.4,49.5,54,56.4,78.5,80,82,85.2,93,98.5];
 function renderFrame(t){
  const dur=getDur(),st=clampN(t/dur,0,.9999)*BASE;curT=t;
- choreo(st,t);
+ choreo(st,t);applyCamera(t);
  renderer.render(scene,camera);
  ctx.drawImage(gl,0,0,W,H);ctx.drawImage(vig,0,0);
  overlays.forEach(f=>f());
+ // smooth fade through scene changes (no hard cut / jump)
+ for(const bnd of SCENE_BOUNDS){const d=Math.abs(st-bnd);
+   if(d<0.28){ctx.fillStyle=`rgba(10,8,14,${(1-d/0.28)*0.55})`;ctx.fillRect(0,0,W,H);break;}}
  if(t>.01&&t<dur)drawCaption(t,dur);
 }
 let scrubSec=.35;
@@ -57082,5 +57105,5 @@ const __qt=parseFloat(new URLSearchParams(location.search).get('t'));
 if(!isNaN(__qt)){$('overlay').classList.add('hidden');scrubSec=clampN(__qt/getDur()*BASE,0,BASE);renderFrame(__qt);}
 else{try{renderFrame(.35);}catch(e){console.warn(e);}var lp=document.getElementById('loadPill');if(lp)lp.remove();requestAnimationFrame(function(){try{renderFrame(.35);}catch(e){}});window.scrollTo(0,0);}
 requestAnimationFrame(loop);
-window.__mp4studio={renderFrame,getDur,hasWC,SCENES,jumpTo,getConfigs:()=>({girl:girlCfg,boy:boyCfg,active:activeCfg})};
+window.__mp4studio={renderFrame,getDur,hasWC,SCENES,jumpTo,camera,getConfigs:()=>({girl:girlCfg,boy:boyCfg,active:activeCfg})};
 </script></body></html>
